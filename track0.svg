@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225">
+<defs>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#599be4"/><stop offset="1" stop-color="#e1fbff"/></linearGradient>
+<g id="house"><path fill="#ffedd1" d="M0 0h42v39H0z"/><path fill="#ed9860" d="M-6 2 11-22h27L49 2"/><path fill="#a95349" d="M-6 2 11-22h27L23 2"/><path stroke="#875c57" stroke-width="3" fill="none" d="M2 0v39M23 0v39M40 0v39M0 17h42"/><path stroke="#463f64" stroke-width="6" d="M12 6v7m0 12v11m19-29v7"/></g>
+<g id="cloud" fill="#fff" opacity=".82"><ellipse rx="40" ry="7"/><circle cy="-6" r="13"/><circle cx="-17" cy="-2" r="10"/><circle cx="15" cy="-5" r="10"/></g>
+</defs>
+<rect width="400" height="225" fill="url(#a)"/>
+<use href="#cloud" x="52" y="48"/><use href="#cloud" x="335" y="31"/>
+<g fill="none" stroke-width="6" opacity=".86"><circle cx="304" cy="159" r="105" stroke="#ed8083"/><circle cx="304" cy="159" r="99" stroke="#ffc673"/><circle cx="304" cy="159" r="93" stroke="#ffef9a"/><circle cx="304" cy="159" r="87" stroke="#77d7a3"/><circle cx="304" cy="159" r="81" stroke="#68c7ed"/><circle cx="304" cy="159" r="75" stroke="#a68cdb"/></g>
+<path d="M0 146h400v63h-22q-32-99-65 0h-18q-34-99-67 0h-17V157H80v52H60q-28-99-66 0" fill="#c1ac99"/>
+<path d="M0 148h400" stroke="#fff5d1" stroke-width="9"/>
+<path d="m56 151 60 58 50 12 67-62-81-17" fill="#6c6474"/>
+<path d="m56 151 50 38 25-27 50 31 52-34" fill="#98847a"/>
+<ellipse fill="#a7cd6a" cx="145" cy="154" rx="90" ry="12"/>
+<path fill="#76d9ea" d="m78 158 29 2-5 65H74"/><path fill="#d0ffff" d="m78 158 10 1-9 66H74"/>
+<path fill="#f1d6ad" d="M122 54h59v100h-59z"/><path fill="#cfa884" d="M164 54h17v100h-17z"/>
+<path d="M116 56 151 6l36 50" fill="#454069"/><path d="m151 6 13 50h23" fill="#302f54"/>
+<path stroke="#a78366" stroke-width="5" d="M117 57h69m-69 51h69"/>
+<circle cx="149" cy="82" r="21" fill="#fff9db" stroke="#895438" stroke-width="4"/>
+<path d="M149 66v16l12 6" stroke="#483e5e" stroke-width="4" fill="none"/>
+<circle cx="144" cy="130" r="12" fill="none" stroke="#bb7627" stroke-width="7" stroke-dasharray="6 2"/>
+<use href="#house" x="81" y="116"/><use href="#house" x="176" y="119"/>
+<path d="M254 131h146v35l-64 43-40-41z" fill="#6a5d70"/><ellipse cx="338" cy="135" rx="87" ry="12" fill="#9fc65a"/>
+<use href="#house" x="295" y="93"/><use href="#house" x="342" y="99"/>
+<path fill="#24795b" d="m258 130 18-49 17 49m76 0 17-60 18 60"/>
+</svg>
