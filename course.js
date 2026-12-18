@@ -13,9 +13,9 @@ const sample=u=>curve.getPointAt(wrap(u)),at=(d,route)=>{
  return sample(d/lengthM)
 };
 const courseRules=[
- {gaps:[166,455,822,1110],lanes:[[250,408],[918,1050]],pace:27,goals:[105,120,140],tag:'時計塔と水路の三段分岐',hint:'↑ 金の近道　→ 中央は結晶　↓ 翡翠の鐘で魔力回復。'},
- {gaps:[183,565,879,1340],lanes:[[310,500],[975,1150]],pace:31,goals:[109,125,148],tag:'赤い峡谷を駆ける高速滑空戦',hint:'上昇気流に乗り、尾根を越えたら急降下。横風にはベールを。'},
- {gaps:[145,345,786,1245],lanes:[[450,670],[930,1090]],pace:27,goals:[106,122,145],tag:'星明かりの結晶スラローム',hint:'狭い上層は高速、下層は魔力を回復。斜めの結晶はロールで突破。'}
+ {gaps:[166,455,822,1110],lanes:[[250,408],[918,1050]],pace:27,goals:[96,111,140],tag:'時計塔と水路の三段分岐',hint:'↑ 金の近道　→ 中央は結晶　↓ 翡翠の鐘で魔力回復。'},
+ {gaps:[183,565,879,1340],lanes:[[310,500],[975,1150]],pace:31,goals:[94,110,137],tag:'赤い峡谷を駆ける高速滑空戦',hint:'金の翼から水色の羽へ急降下で流星ダイブ。'},
+ {gaps:[145,345,786,1245],lanes:[[450,670],[930,1090]],pace:27,goals:[89,106,140],tag:'星明かりの結晶スラローム',hint:'上の星はロールかベールで突破。下の月で魔力回復。'}
 ];
 function setCourse(id){
  trackId=id;track=tracks[id];points=track.points;
@@ -74,4 +74,13 @@ function frame(d,route){
 }
 function point(d,x=0,h=0,route){
  const {p,r}=frame(d,route);p.y+=h;return p.addScaledVector(r,x)
+}
+function nextSigil(d,lane){
+ if(!lane||!trackId)return null;
+ const span=lane[1]-lane[0];
+ for(const index of [0,1]){
+ const pos=lane[0]+span*(index?.72:.30);
+ if(pos>d)return {d:pos,index}
+ }
+ return null
 }

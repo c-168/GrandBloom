@@ -193,11 +193,23 @@ function display(){
  const rollKey=padMode?'LB / RB':'Q / E';
  const fork=!trackId&&typeof forkHint==='function'?forkHint(a,d):null;
  let hint=alert?'乱気流！　'+rollKey+' 短押しで回避':ready&&!a.spin?'今！　'+rollKey+' 短押し':fork||(
- next&&!a.spin&&next-d>=8?'回転の準備　'+Math.ceil(next-d)+' m':a.short?'高空ルート　✦　加速':a.wake?'»　航跡チャージ　«':a.drift?'ドリフト　◆　離して加速':a.veil?'エアロベール':a.feather?'フェザー':'');
+ next&&!a.spin&&next-d>=8?'回転の準備　'+Math.ceil(next-d)+' m':a.short?'高空ルート　✦　加速':a.wake?'»　航跡チャージ　«':a.drift?(a.turnArc>.30&&a.drift>.38&&!a.driftLock?'ドリフト　◆　離して加速':'ドリフト　◆　旋回中'):a.veil?'エアロベール':a.feather?'フェザー':'');
  if(!alert&&!next&&trackId){
  const lane=laneAt(d,42),gust=crosswind(d);
- if(lane&&trackId===1)hint=d<lane[0]?'気流の中央を狙おう':a.short?'上昇気流　✦　加速':'中央で浮上　↓ で離脱';
- if(lane&&trackId===2)hint=a.short?'上層　✦　高速飛行':d<lane[0]?'↑ 上層は高速　↓ 下層は回復':a.h<2?'下層　✦　魔力回復':'上層は中央へ';
+ if(lane){
+ const gate=nextSigil(d,lane),down=padMode?'左スティック↓':'S';
+ if(!gate)hint='出口へ　✦　中央に戻ろう';
+ else if(trackId===1){
+ if(gate.index===1&&a.sun)hint=down+' で急降下　羽根で特別ターボ！';
+ else if(d<lane[0]||a.h>=1.8&&a.h<=4.5)hint='↑ 金の翼で加速　↓ 羽根で魔力回復';
+ else hint=a.h>4.5?'上層　金の翼で加速！':'下層　羽根で魔力回復';
+ }else if(trackId===2){
+ const side=gate.index===0?'左':'右';
+ if(a.h>4.5){
+ hint=a.spin||a.veil?'星の封印　中央を突破！':gate.d-d<=23?'今！　'+rollKey+' 短押しで封印を突破':'星の封印　回転かベールで突破';
+ }else hint=d<lane[0]||a.h>=1.8?'↑ 星の封印　↓ '+side+'の三日月で回復':'下層　'+side+'の三日月で魔力回復';
+ }
+ }
  if(Math.abs(gust)>1)hint=a.veil?'横風を防御':(gust>0?'横風 →':'← 横風')+'　'+(padMode?'Y':'2')+' でベール'
  }
  resonanceHud(a,mid,h);

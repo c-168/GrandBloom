@@ -16,10 +16,10 @@ let racers=[], vortex=[], elapsed=0, message='',msgTime=0, player, splits=[], no
 function say(s,sound='pickup'){message=s; msgTime=1.15; notice(sound)}
 function setupRace(build,solo,difficulty=1){
  level=difficulty;
- stats={routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
+ stats={high:0,low:0,dives:0,routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
  racers=Array.from({length:solo?1:8},(_,i)=>{
  const id=i===0?build[0]:i<=build[0]?i-1:i;
- return {id,i,tricks:[],route:null,bells:0,turnArc:0,ox:0,oy:0,combo:0,chain:0,resonance:0,castTime:0,spell:-1,rollStart:-100,slipLock:0,driftLock:0,streak:0,d:i?-3-Math.floor((i-1)/2)*5:-21,x:i?(i%2?1:-1)*(2+i*.45):0,h:0,vx:0,vy:0,v:0,m:100,bank:0,roll:0,spin:0,parry:0,dir:1,drift:0,turbo:0,boost:false,wake:0,glide:0,stun:0,immune:0,delay:0,veil:0,feather:0,cd:0,flash:0,time:0,lap:0,path:[],shaft:i?0:build[1],tail:i?0:build[2],charm:i?0:build[3]}
+ return {id,i,sun:false,tricks:[],route:null,bells:0,turnArc:0,ox:0,oy:0,combo:0,chain:0,resonance:0,castTime:0,spell:-1,rollStart:-100,slipLock:0,driftLock:0,streak:0,d:i?-3-Math.floor((i-1)/2)*5:-21,x:i?(i%2?1:-1)*(2+i*.45):0,h:0,vx:0,vy:0,v:0,m:100,bank:0,roll:0,spin:0,parry:0,dir:1,drift:0,turbo:0,boost:false,wake:0,glide:0,stun:0,immune:0,delay:0,veil:0,feather:0,cd:0,flash:0,time:0,lap:0,path:[],shaft:i?0:build[1],tail:i?0:build[2],charm:i?0:build[3]}
  });player=racers[0]
 }
 function order(){return racers.slice().sort((a,b)=>a.time&&b.time?a.time-b.time:(b.time?1:a.time?-1:b.d-a.d))}
@@ -55,10 +55,10 @@ function trick(a,label){
  }else if(!a.i)say(label+'  ×'+a.combo,'boost')
 }
 function rival(a,d,turn,wake){
- const skill=clamp([.24,.49,.95][level]-(a.i-1)*[.029,.034,.049][level],.075,1);
+ const skill=clamp([.255,trackId===2?.46:.51,1][level]-(a.i-1)*[.026,.032,.037][level],.075,1);
  const next=knives.find(k=>k>d&&k-d<54);
  const gem=jewels.find(j=>j.d>d&&j.d-d<40);
- const lane=laneAt(d,38),shortcut=lane&&skill>.4;
+ const lane=laneAt(d,49),shortcut=lane&&skill>.4;
  const danger=vortex.find(z=>z.owner!==a&&z.d>a.d&&z.d<a.d+22&&Math.abs(z.x-a.x)<5);
  let prey=null;
  for(const b of racers)if(b!==a&&!b.time&&b.d>a.d&&b.d-a.d<36&&(!prey||b.d<prey.d))prey=b;
@@ -69,7 +69,13 @@ function rival(a,d,turn,wake){
  if(gem&&a.m<50+skill*35){x=mix(x,gem.x,.8);h=gem.h}
  if(prey&&!wake&&a.m<(a.id===0?75:39)){x=prey.x;h=prey.h}
  if(a.id===1&&d>580&&d<670)h=5.8;
- if(trackId&&shortcut){h=trackId===1?3.8:7;if(trackId===2)x*=.36}
+ if(trackId&&lane){
+ const gate=nextSigil(d,lane),cave=trackId===2;
+ const recover=cave?(a.m<16||a.i===4||!shortcut):gate?.index===1&&a.sun&&(a.m<68||a.i%2);
+ x=gate&&recover&&cave?(gate.index?2:-2):x*.24;
+ h=!gate?0:recover?(cave?-1:-4):cave?6.45:3.5;
+ if(cave&&!recover&&gate&&gate.d-d<18&&skill>.47&&!a.veil&&a.d-a.rollStart>38)barrel(a,outside)
+ }
  if(trackId===1&&!lane&&a.h>3)h=-2;
  if(!trackId&&lane){
  const fork=chronoForks.find(k=>k.start===lane[0]);
@@ -88,18 +94,18 @@ function rival(a,d,turn,wake){
  x+=Math.sin(a.d*.043+a.i*2.7)*(1-skill)*4;
  const effort=clamp(turn*a.v*a.v*.40,-11,11);
  const steer=clamp(((x-a.x+a.ox)*2.7-a.vx*.43+a.x*.58+effort*(.25+.75*skill))/13,-1,1);
- const pitch=clamp(((h-a.h+a.oy)*2.1+h*1.08-a.vy*.2)/11,-1,1);
- const drift=skill>.44&&!a.driftLock&&a.m>8&&Math.abs(turn)>.011&&Math.abs(steer)>.24&&a.drift<(a.id===3?1.06:.78);
- if(a.drift&&!drift&&trackId)a.driftLock=2+(1-skill)*8;
+ const pitch=clamp(((h-a.h+a.oy)*2.1+h*1.08-a.vy*.2-(trackId===1&&laneAt(d)?5:0))/11,-1,1);
+ const drift=skill>.44&&!a.driftLock&&a.m>8&&Math.abs(turn)>.009&&Math.abs(steer)>.24&&a.drift<(a.id===3?1.2:1.05)&&a.turnArc<.76;
+
  if(!a.cd&&skill>.4){
  if((danger||Math.abs(crosswind(d))>3)&&a.m>=28)cast(a,1);
- else if(shortcut&&(trackId||h>0)&&d<lane[0]+5&&a.m>=18)cast(a,2);
+ else if(shortcut&&h>0&&d<lane[0]+5&&a.m>=18)cast(a,2);
  else if(follower&&a.m>48&&a.i===1+Math.floor(elapsed/2)%7)cast(a,0);
  else if(a.m>(a.id===4?49:73)&&(!next||level===2))cast(a,1)
  }
  if(danger&&!a.veil&&skill>.55&&a.d-a.rollStart>40)barrel(a,outside);
- const boost=!drift&&a.m>(a.boost?9:34)&&(!next||next-d>26)&&
- (Math.sin(elapsed*1.6+a.i)>1-skill*skill||d>lengthM-102);
+ const boost=(!drift||level===2)&&a.m>(a.boost?9:level===2?24:34)&&(!next||next-d>26)&&
+ (Math.sin(elapsed*1.6+a.i)>1-skill*skill*(level===2?1.82:1)||d>lengthM-102);
  return {steer,pitch,drift,boost,edge:0}
 }
 function step(dt,input){
@@ -140,13 +146,12 @@ function step(dt,input){
  if(ai)({steer,pitch,drift,boost,edge}=rival(a,d,turn,wake));
  const handling=(willow?1.2:oak?.83:1)*(a.tail===1?1.16:1);
  const canDrift=drift&&Math.abs(steer)>.18&&a.m>(a.drift?0:4)&&!a.stun;
- if(canDrift){a.drift+=dt;if(!trackId)a.turnArc+=Math.max(0,Math.sign(steer)*turn)*dt*a.v;a.m-=dt*(a.id===3?7:10)*(a.resonance?.45:1)}
+ if(canDrift){a.drift+=dt;a.turnArc+=Math.max(0,Math.sign(steer)*turn)*dt*a.v;a.m-=dt*(a.id===3?7:10)*(a.resonance?.45:1)}
  else if(a.drift){
- if(!trackId){
  const power=clamp((a.turnArc-.20)/.55,0,1);
  if(a.drift>.38&&power>.18&&!a.driftLock){a.turbo=Math.max(a.turbo,.28+1.36*power);a.v+=power*(a.id===3?6:3);a.driftLock=1.65;if(power>.58)trick(a,'ドリフト');else if(!ai)say('ミニターボ','boost')}
  a.turnArc=0
- }else if(a.drift>.38){a.turbo=Math.min(1.6,.5+a.drift*.38);a.v+=a.id===3?6:3;if(a.drift>.6&&Math.abs(turn)>.009)trick(a,'ドリフト');else if(!ai)say('ミニターボ','boost')}
+
  a.drift=0
  }
  a.x-=a.ox;a.h-=a.oy;
@@ -166,10 +171,10 @@ function step(dt,input){
  a.roll=a.spin?a.dir*TAU*(1-a.spin):0;
  a.ox=1.65*Math.sin(a.roll);a.oy=1.08*(1-Math.cos(a.roll));
  a.x+=a.ox;a.h+=a.oy;
- if(Math.abs(a.x)>10.3||Math.abs(a.h)>9.8){
+ if(Math.abs(a.x)>10.3||Math.abs(a.h-a.oy)>9.8){
  if(!a.immune){a.v*=.66;a.immune=.9;if(!ai)say('コース境界','fail')}
- a.x=clamp(a.x,-10.3,10.3);a.h=clamp(a.h,-9.8,9.8);
- if(Math.abs(a.x)>10)a.vx=-Math.sign(a.x)*3;if(Math.abs(a.h)>9.7)a.vy=-Math.sign(a.h)*3
+ a.x=clamp(a.x,-10.3,10.3);a.h=clamp(a.h-a.oy,-9.8,9.8)+a.oy;
+ if(Math.abs(a.x)>10)a.vx=-Math.sign(a.x)*3;if(Math.abs(a.h-a.oy)>9.7)a.vy=-Math.sign(a.h)*3
  }
  a.bank=mix(a.bank,edge?edge*1.57:clamp(.64*steer+turn*10,-.92,.92),Math.min(1,dt*(edge?15:a.tail===0?8:6)));
  
@@ -177,7 +182,7 @@ function step(dt,input){
  a.boost=boost&&a.m>(a.boost?0:3)&&!a.stun;
  a.m=clamp(a.m+dt*((lift?8:trackId===2&&lane&&a.h<2?9:0)+(a.delay||a.boost||canDrift?0:willow?4:2.6)+down*.88+(wake?(a.tail===3?23:16):0)-up*(a.feather?.08:.57)-(a.boost?(elder?30:21)*(a.resonance?.45:1):0)),0,100);
  const short=!!trackId&&!!lane&&a.h>4.5&&(trackId!==2||Math.abs(a.x)<4.1); 
- if(trackId&&short&&!a.short&&!ai&&msgTime<.4)say(trackId===1?'上昇気流！':'星の回廊！','boost');
+
  a.short=short;
  const loss=(rain&&!a.veil&&a.tail!==2&&a.charm!==1?2:0)+Math.abs(steer)*(canDrift?.4:2.2)+up*(a.feather?.06:.48);
  const target=track.pace+(a.resonance?6.5:0)+(oak?1.4:0)+(a.tail===2?.5:0)+down*(a.id===1?.89:.7)-loss+(a.boost?(elder?16:12):0)+(a.turbo?(elder?14:10):0)+(wake||a.glide?3:0)+(a.veil?5:0)-a.stun*12;
@@ -186,13 +191,17 @@ function step(dt,input){
  const scale=fork&&a.route?fork.ratio[a.route]:1;
  a.d+=dt*a.v/scale*(short?[1.24,1.13,1.29][trackId]:1)/clamp(1-turn*a.x,.78,1.28);
  if(!trackId)clockworkStep(a,d,d+a.d-old);
+ else if(lane){
+ const gate=nextSigil(d,lane);
+ if(gate&&gate.d<=d+a.d-old)passSigil(a,gate)
+ }else a.sun=false;
  if(!a.route||a.route==='main')for(const j of jewels)if(d<j.d&&d+a.d-old>=j.d&&Math.hypot(a.x-j.x,a.h-j.h)<2.65){
  a.m=Math.min(100,a.m+9);a.v+=2.8;a.flash=.32;
  if(!ai){stats.gems++;if(!a.resonance&&msgTime<.4)say('✦  魔力 +9')}
  if(++a.streak===3){a.streak=0;trick(a,'結晶リンク')}
  }
  if(a.spin&&knives.some(k=>Math.abs(k-d)<13)&&Math.abs(a.x)<3.8&&Math.abs(a.h)<4)a.m=Math.min(100,a.m+dt*11);
- if(trackId===2&&lane&&a.h>4.5&&Math.abs(a.x)>4.1&&!a.immune){
+ if(trackId===2&&lane&&a.h-a.oy>4.5&&Math.abs(a.x-a.ox)>4.1&&!a.immune){
  a.immune=.95;a.v*=.74;a.vx=-Math.sign(a.x)*6;a.h=3.7;if(!ai)say('結晶に接触','fail')
  }
  for(const k of knives)if(d<k&&d+a.d-old>=k){
@@ -249,5 +258,28 @@ function clockworkStep(a,d,to){
  }
  }
  if(d<k.end&&to>=k.end)a.route=null
+ }
+}
+function passSigil(a,gate){
+ const cave=trackId===2,x=a.x-a.ox,h=a.h-a.oy;
+ const upper=h>4.5&&Math.hypot(x,h-6.6)<(cave?3.8:4.4);
+ const lower=h<1.8&&Math.hypot(x-(cave?(gate.index?2:-2):0),h+(cave?1:2))<(cave?3.6:3.9);
+ if(upper){
+ if(cave&&!a.spin&&!a.veil){
+ a.v*=.69;a.stun=.22;a.combo=a.chain=0;
+ if(!a.i)say('星封印　ロールで突破！','fail');return
+ }
+ if(!a.i)stats.high++;
+ if(!cave&&!gate.index)a.sun=true;
+ a.v+=5;a.turbo=Math.max(a.turbo,1.35);a.flash=.42;
+ trick(a,cave?'星封印突破':'太陽の翼')
+ }else if(lower){
+ if(!a.i)stats.low++;
+ a.m=Math.min(100,a.m+(cave?26:22));a.flash=.45;
+ if(!cave&&a.sun&&gate.index){
+ a.turbo=Math.max(a.turbo,2.85);a.v+=14;
+ if(!a.i)stats.dives++;
+ trick(a,'流星ダイブ')
+ }else trick(a,cave?'月の雫　+26':'風の羽　+22')
  }
 }

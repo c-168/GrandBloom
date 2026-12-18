@@ -5,7 +5,7 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('grandblo
 function save(key,value){try{localStorage.setItem('grandbloom.sky2.'+key,JSON.stringify(value))}catch{}}
 let raceLevel=read('level',1);
 const divisions=['見習い魔女','正規選手','王立選抜'];
-function raceKey(key,id=trackId){return id?'track'+id+'.'+key:'clockwork.'+key}
+function raceKey(key,id=trackId){return id?'sigil'+id+'.'+key:'clockwork.'+key}
 function bestKey(id=trackId){return raceKey(solo?'besttrue':'cup'+raceLevel,id)}
 build=read('build',build);
 function resize(){
@@ -51,7 +51,7 @@ function select(i){
  if(!buttons.length)return;
  selected=(i+buttons.length)%buttons.length;
  buttons.forEach((b,j)=>b.classList.toggle('sel',j===selected));
- if(mode==='courses')ui.querySelector('.info').textContent=selected===3?'タイトルに戻ります。':tracks[selected].hint;
+ if(mode==='courses')ui.querySelector('.info').textContent=selected===3?'タイトルに戻ります。':tracks[selected].hint+(solo?'　金 '+timeStr(tracks[selected].goals[0])+'　銀 '+timeStr(tracks[selected].goals[1])+'　銅 '+timeStr(tracks[selected].goals[2]):'');
  if(mode==='division')ui.querySelector('.info').textContent=['まずは景色を楽しみながら、空を飛ぶ練習を。','旋回と魔力の使いどころが勝敗を分けます。','最速のラインと飛行技術で頂点を目指そう。','タイトルに戻ります。'][selected];
  if(mode==='shop')ui.querySelector('.info').textContent=selected===4?'選択した装備で出場します。':desc[selected][build[selected]]
 }

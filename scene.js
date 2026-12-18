@@ -67,7 +67,7 @@ function createRaceGeometry(root){
  }
 }
 arch(0);
-for(let i=1;i<24;i++)if((trackId||!laneAt(i*lengthM/24,30))&&knives.every(k=>Math.abs(k-i*lengthM/24)>30))arch(i*lengthM/24);
+for(let i=1;i<24;i++)if(!laneAt(i*lengthM/24,30)&&knives.every(k=>Math.abs(k-i*lengthM/24)>30))arch(i*lengthM/24);
 // The aqueducts have a vaulted central passage and two unobstructed outside lines.
 function aqueduct(d){
  const g=new T.Group();course.add(g);align(g,d);g.userData.d=d;g.userData.solid=true;
@@ -119,7 +119,7 @@ for(let d=10;d<lengthM;d+=14){
  const turn=frame(d).turn;
  const high=trackId&&laneAt(d,25);
  if(!trackId&&laneAt(d,35))continue;
- if(high&&trackId===2&&d>high[0]+10)continue;
+ if(high&&d>high[0]+10)continue;
  if(!high&&(Math.abs(turn)<.011||knives.some(k=>Math.abs(d-k)<18)))continue;
  const g=new T.Group();course.add(g);guides.push(g);g.userData.d=d;
  align(g,d,high?0:-Math.sign(turn)*9.1,high?Math.min(6,(d-high[0]+25)*.23):0);
