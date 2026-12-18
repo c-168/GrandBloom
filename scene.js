@@ -288,8 +288,8 @@ function victoryStars(seconds){
  position.needsUpdate=color.needsUpdate=true
 }
 function heroCamera(t,p,dir,r,target){
- const shop=mode==='shop',intro=mode==='intro',win=mode==='celebrate';
- const seconds=intro||win?cinemaTime:0;
+ const shop=mode==='shop',intro=mode==='intro',win=mode==='celebrate'||mode==='finish';
+ const seconds=mode==='finish'?3.5:intro||win?cinemaTime:0;
  if(camera.view?.enabled)camera.clearViewOffset();
  jubilee.visible=win;
  if(!(shop||intro||win))return;
@@ -305,12 +305,13 @@ function heroCamera(t,p,dir,r,target){
  return
  }
  const progress=ease((seconds-2.5)/2.5);
- const az=shop?1.12+.51*Math.sin(t*.53):win?1.3+1.2*ease(seconds/3.5):1.64*(1-progress);
+ const az=shop?.61+.12*Math.sin(t*.53):win?.74-.37*ease(seconds/3.5):.72*(1-progress);
  const distance=shop?5.65:win?6.4:5.1;
  const into=camera.position.clone(),focus=target.clone();
- camera.position.copy(p).addScaledVector(dir,-distance*Math.cos(az)).addScaledVector(r,distance*Math.sin(az));
- camera.position.y=p.y+(shop?1.3:win?1.12:1.42);
- target.copy(p);target.y+=.64;
+ const rear=new V(-r.z,0,r.x);
+ camera.position.copy(p).addScaledVector(rear,distance*Math.cos(az)).addScaledVector(r,distance*Math.sin(az));
+ camera.position.y=p.y+(shop?1.88:win?1.62:1.79);
+ target.copy(p).addScaledVector(rear,.42);target.y+=.58;
  camera.fov=shop?44:win?49:48;
  if(shop){
  // Move the optical centre, preserving the pilot's proportions on wide displays.
@@ -349,7 +350,7 @@ function drawScene(t,dt,preview){
  if(a.i&&Math.abs(a.d-player.d)<1.6&&Math.hypot(a.x-player.x,a.h-player.h)<1.1)m.visible=false;
  const {f,r}=frame(a.d,a.route);
  m.position.copy(point(a.d,a.x,a.h+.065*Math.sin(t*3+a.id),a.route));
- if(mode==='celebrate')m.lookAt(m.position.clone().sub(f));
+ if(mode==='celebrate'||mode==='finish')m.lookAt(m.position.clone().sub(f));
  else{
  f.addScaledVector(r,a.vx*.021);f.y+=a.vy*.023;
  m.lookAt(m.position.clone().sub(f));m.rotateZ(-a.bank-a.roll);if(a.drift)m.rotateY(-a.bank*.56)
@@ -381,9 +382,9 @@ function drawScene(t,dt,preview){
  target.y+=preview?.87:1.86-a.h*.22;
  lantern.intensity=trackId===2?23:0;lantern.position.copy(p).addScaledVector(dir,-3.25);lantern.position.y+=2.15;
  heroCamera(t,p,dir,r,target);
- camera.lookAt(target);if(!preview&&mode!=='celebrate')camera.rotateZ(-.065*a.bank-.095*Math.sin(a.roll));camera.updateProjectionMatrix();sky.position.copy(camera.position);
+ camera.lookAt(target);if(!preview&&mode!=='celebrate'&&mode!=='finish')camera.rotateZ(-.065*a.bank-.095*Math.sin(a.roll));camera.updateProjectionMatrix();sky.position.copy(camera.position);
  enchant(t,preview);sparkle(t,preview);
- if(mode==='celebrate'){casting.visible=aura.visible=false;for(const trail of cometTrails)trail.visible=false}
+ if(mode==='celebrate'||mode==='finish'){casting.visible=aura.visible=false;for(const trail of cometTrails)trail.visible=false}
  renderer.render(scene,camera)
 }
 // A hand-drawn celestial dial. The same motif appears at casting scale and above the clock tower.

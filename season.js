@@ -1,4 +1,4 @@
-const VERSION='2.0.0', companions=['黒猫','白フクロウ','小竜','キツネ','星の精霊'];
+const VERSION='2.0.1', companions=['黒猫','白フクロウ','小竜','キツネ','星の精霊'];
 let cinemaTime=0,book=0,cup=null,earned=[],podium=[],lastRank=0;
 const prefs={music:60,sfx:80,film:true,regalia:true,trail:0,...read('preferences',{})};
 const badges=[

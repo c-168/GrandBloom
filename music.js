@@ -47,34 +47,71 @@ const scoreTick=(()=>{
      [0,1,2,3,4,2,3,4].forEach((d,i)=>add(t+i,chord[d],d<2?6:2,.105,'bell'))
    }
  });
- let ctx,bus,channel,part,cursor,when;
- function play(note,time,tick){
-   const {n,len,gain,voice}=note,wood=voice==='reed',bell=voice==='bell';
-   const duration=tick*len,peak=time+(wood?.026:.008);
-   const end=time+duration+(bell?.51:wood?.1:.2);
-   const amp=ctx.createGain(),v=amp.gain;
-   v.setValueAtTime(0,time);
-   v.linearRampToValueAtTime(gain,peak);
-   v.exponentialRampToValueAtTime(gain*(wood?.67:.25),time+duration);
-   v.exponentialRampToValueAtTime(.00005,end);
-   amp.connect(channel);
-   const osc=ctx.createOscillator();
-   osc.type=wood||voice==='harp'?'triangle':'sine';
-   osc.frequency.value=440*2**((n-69)/12);
-   osc.connect(amp);osc.start(time);osc.stop(end);
-   if(bell){
-     const chime=ctx.createOscillator(),partial=ctx.createGain();
-     chime.frequency.value=osc.frequency.value*3.005;
-     partial.gain.value=.115;
-     chime.connect(partial).connect(amp);
-     chime.start(time);chime.stop(end)
+ let ctx,bus,channel,part,cursor,when,round,samples,stage;
+ // Reference MIDI note, attack, release, stereo position, and damped partials
+ // (frequency ratio, initial amplitude, decay time in seconds).
+ const palette={
+   flute:[76,.044,.16,-.18,[[1,.76,3],[1.002,.18,1.1],[2,.18,.45],[3,.09,.88],[4,.04,.17]]],
+   strings:[74,.065,.24,.22,[[.997,.48,3],[1.003,.47,3],[2,.34,1.4],[3.004,.23,1],[4,.13,.68],[5,.09,.53],[6,.05,.24]]],
+   horn:[72,.041,.19,-.16,[[1,.82,2],[2,.46,1.2],[3,.25,.73],[4,.12,.3],[5,.07,.21]]],
+   piano:[67,.006,.39,.12,[[1,.77,.94],[1.0024,.24,1.1],[2.0007,.52,.55],[3.004,.23,.22],[4.01,.12,.18],[5.012,.13,.085],[7.03,.1,.035]]],
+   harp:[60,.004,.41,-.43,[[1,.94,.64],[2,.37,.28],[3,.22,.17],[4,.09,.082],[6,.085,.04]]],
+   celesta:[70,.008,.69,.39,[[1,.93,.96],[1.003,.13,.72],[2,.13,.26],[3.012,.15,.39],[5.41,.065,.09],[8.92,.034,.052]]],
+   cello:[46,.023,.2,-.05,[[1,.78,1.6],[2,.55,.8],[3,.28,.48],[4,.13,.32],[5,.08,.14],[7,.08,.07]]]
+ };
+ function sampleTone(name){
+   if(samples[name])return samples[name];
+   const [pitch,,,,partials]=palette[name],rate=24000;
+   const buf=ctx.createBuffer(1,rate*4,rate),out=buf.getChannelData(0);
+   const omega=Math.PI*2*440*2**((pitch-69)/12)/rate;
+   for(const [ratio,level,decay] of partials){
+     const loss=Math.exp(-1/(rate*decay)),cs=2*Math.cos(omega*ratio)*loss,sq=loss*loss;
+     let x=0,y=-level*Math.sin(omega*ratio);
+     const limit=Math.min(out.length,Math.ceil(rate*decay*9));
+     for(let j=0;j<limit;j++){
+       const z=cs*x-sq*y;y=x;x=z;out[j]+=z
+     }
    }
+   return samples[name]=buf
+ }
+ function space(){
+   samples={};stage=ctx.createGain();stage.connect(bus);
+   // Short stereo room, with separate early reflections on the two sides.
+   for(const [delay,pan,gain] of [[.037,-.86,.18],[.058,.9,.16],[.103,-.51,.11],[.149,.59,.09]]){
+     const tap=ctx.createDelay(),position=ctx.createStereoPanner(),wet=ctx.createGain();
+     tap.delayTime.value=delay;position.pan.value=pan;wet.gain.value=gain;
+     stage.connect(tap).connect(position).connect(wet).connect(bus)
+   }
+ }
+ function play(note,time,tick){
+   const {n,len,gain,voice}=note;
+   const variation=round%3,lead=voice==='reed';
+   const name=lead?(part===1||part==='finish'?['horn','strings','flute']:['flute','strings','piano'])[variation]:
+     voice==='bass'?'cello':voice==='harp'?['harp','piano','harp'][variation]:
+     part===2?['celesta','piano','harp'][variation]:['piano','celesta','strings'][variation];
+   const [pitch,attack,release,pan]=palette[name];
+   const src=ctx.createBufferSource(),amp=ctx.createGain(),position=ctx.createStereoPanner();
+   src.buffer=sampleTone(name);
+   const rate=2**((n-pitch)/12);
+   src.playbackRate.value=rate;
+   position.pan.value=pan+(n-pitch)*.007;
+   const phrase=.91+.09*Math.sin(cursor*Math.PI/16-.6);
+   const volume=gain*phrase*(cursor%8===0?1.18:cursor%2?.89:1)*(lead?.95:voice==='bass'?1.08:1);
+   const onset=time+(lead?.005:voice==='harp'?.009:0);
+   const stop=onset+Math.min(3.95/rate,tick*len*.94+release);
+   const v=amp.gain;
+   v.setValueAtTime(0,onset);
+   v.linearRampToValueAtTime(volume,onset+attack);
+   v.linearRampToValueAtTime(volume*.85,Math.max(onset+attack,stop-release));
+   v.exponentialRampToValueAtTime(.00002,stop);
+   src.connect(amp).connect(position).connect(channel);
+   src.start(onset);src.stop(stop)
  }
  return (audioContext,section,volume=.6,finalLap=false)=>{
    if(!audioContext)return;
    if(ctx!==audioContext){
      ctx=audioContext;bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
-     part=undefined;channel=null
+     part=undefined;channel=null;space()
    }
    const now=ctx.currentTime;
    const level=section==='pause'?0:volume*(section==='menu'?.55:.82);
@@ -86,8 +123,8 @@ const scoreTick=(()=>{
        old.gain.setTargetAtTime(0,now,.04);
        setTimeout(()=>old.disconnect(),450)
      }
-     part=section;cursor=0;when=now+.05;
-     channel=ctx.createGain();channel.connect(bus)
+     part=section;cursor=round=0;when=now+.05;
+     channel=ctx.createGain();channel.connect(stage)
    }
    const score=books[section==='menu'?0:section==='finish'?1:section];
    if(!score)return;
@@ -96,6 +133,7 @@ const scoreTick=(()=>{
    while(when<now+.26){
      for(const note of score.notes[cursor])play(note,when,tick);
      cursor=(cursor+1)%score.notes.length;when+=tick
+     if(!cursor)round++
    }
  }
 })();

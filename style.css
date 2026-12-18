@@ -79,3 +79,5 @@ strong{color:#714894}
 .pager button{padding:.72em .85em;gap:.35em}
 .pager button:last-child{flex:1.3;white-space:nowrap}
 .pager button:not(:last-child){flex:1}
+.intro .cinematic{top:5%;bottom:auto;font-size:.9em;padding:1.2em 4em 1.2em 3vw}
+.intro .skip{top:auto;bottom:4%}
