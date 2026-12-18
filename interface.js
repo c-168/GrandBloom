@@ -20,7 +20,9 @@ function audioStart(){
 function sound(){
  if(!audio)return;
  let t=audio.currentTime;
- master.gain.setTargetAtTime(muted?0:.8,t,.04);
+ const stopped=mode==='pause'||(mode==='help'||mode==='settings')&&returnMode==='pause';
+ scoreTick(audio,stopped?'pause':['count','race','intro'].includes(mode)?trackId:['celebrate','finish'].includes(mode)?'finish':'menu',prefs.music/100,mode==='race'&&player.lap>=2);
+ master.gain.setTargetAtTime(prefs.sfx/100,t,.04);
  wind.gain.setTargetAtTime(mode==='race'?player.v*(player.wake?.001:trackId===1?.0054:trackId===2?.0034:.0045):0,t,.1);
  filter.frequency.setTargetAtTime(200+player.v*player.v*(trackId===2?1.04:1.65),t,.075)
 }
@@ -233,9 +235,11 @@ function display(){
 let best=0,accum=0,ghostData=null,trace=[];
 function loop(now){
  const dt=clamp((now-previous)/1000,0,.15);previous=now;controls();
- const preview=mode==='title'||mode==='courses'||mode==='division'||mode==='shop'||mode==='help'&&returnMode==='title';
- if(preview||mode==='race'||mode==='count')clock+=dt;
- if(mode==='count'){
+ const preview=mode==='title'||mode==='courses'||mode==='division'||mode==='shop'||mode==='records'||(['help','settings'].includes(mode)&&returnMode==='title');
+ const cinema=mode==='intro'||mode==='celebrate';
+ if(preview||cinema||mode==='race'||mode==='count')clock+=dt;
+ if(cinema){cinemaTime+=dt;if(cinemaTime>=(mode==='intro'?5:3.5))filmEnd()}
+ else if(mode==='count'){
  
  let prev=Math.ceil(count);count-=dt;
  if(count<=0){page('race');notice('go');accum=0}
@@ -246,7 +250,7 @@ function loop(now){
  if(player.time){
  newRecord=!best||player.time<best;
  if(newRecord){save(bestKey(),player.time);if(solo)save(raceKey('ghost'),trace)}
- notice('finish');page('finish')
+ notice('finish');recordFinish()
  }
  }
  sound();drawScene(clock,dt,preview);display();requestAnimationFrame(loop)

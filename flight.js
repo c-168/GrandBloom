@@ -16,7 +16,7 @@ let racers=[], vortex=[], elapsed=0, message='',msgTime=0, player, splits=[], no
 function say(s,sound='pickup'){message=s; msgTime=1.15; notice(sound)}
 function setupRace(build,solo,difficulty=1){
  level=difficulty;
- stats={high:0,low:0,dives:0,routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
+ stats={resCount:0,resTime:0,high:0,low:0,dives:0,routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
  racers=Array.from({length:solo?1:8},(_,i)=>{
  const id=i===0?build[0]:i<=build[0]?i-1:i;
  return {id,i,sun:false,tricks:[],route:null,bells:0,turnArc:0,ox:0,oy:0,combo:0,chain:0,resonance:0,castTime:0,spell:-1,rollStart:-100,slipLock:0,driftLock:0,streak:0,d:i?-3-Math.floor((i-1)/2)*5:-21,x:i?(i%2?1:-1)*(2+i*.45):0,h:0,vx:0,vy:0,v:0,m:100,bank:0,roll:0,spin:0,parry:0,dir:1,drift:0,turbo:0,boost:false,wake:0,glide:0,stun:0,immune:0,delay:0,veil:0,feather:0,cd:0,flash:0,time:0,lap:0,path:[],shaft:i?0:build[1],tail:i?0:build[2],charm:i?0:build[3]}
@@ -50,6 +50,7 @@ function trick(a,label){
  if(a.resonance){if(!a.i)say(label,'magic');return}
  if(!a.combo)a.tricks=[];a.tricks.push(label);a.chain=7;a.combo++;
  if(a.combo>=3){
+ if(!a.i)stats.resCount++;
  a.resonance=6;a.combo=0;a.m=Math.min(100,a.m+18);
  if(!a.i)say('魔力共鳴！','magic')
  }else if(!a.i)say(label+'  ×'+a.combo,'boost')
@@ -109,6 +110,7 @@ function rival(a,d,turn,wake){
  return {steer,pitch,drift,boost,edge:0}
 }
 function step(dt,input){
+ if(player.resonance&&!player.time)stats.resTime+=dt;
  elapsed+=dt;msgTime-=dt;
  vortex=vortex.filter(z=>(z.t-=dt)>0);
  for(const a of racers){

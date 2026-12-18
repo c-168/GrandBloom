@@ -5,7 +5,7 @@ function makeWitch(index=0) {
   group.userData.color=color;
   const shade=(c,f)=>new T.Color(c).multiplyScalar(f);
   const dark=id?shade(color,.38):0x282647, hat=id?shade(color,.69):0x393459;
-  const hair=[0x482339,0xffc76a,0xd35324,0x623442,0xe8dfdb,0x322441,0x673452,0xb07444][id];
+  const hair=[0x482339,0xf6efff,0xd35324,0x623442,0xe8dfdb,0x322441,0x673452,0xb07444][id];
   const gold=0xffb64a, light=0xffec9c, leather=0x743a28, boot=0x362238, ivory=0xffdfb0, skin=0xf7ad79;
   const cat=0x201c2e, red=0xf03145;
   const point=p=>new V(...p);
@@ -132,9 +132,41 @@ function makeWitch(index=0) {
   }
   ball(dark,0,.675,-.165,.286,.091,.214);
   ball(gold,0,.652,-.373,.055);
-  lathe(hat,[[0,1.073,-.218,.37],[0,1.055,-.218,.655,.59],[0,1.096,-.218,.663,.6],[0,1.173,-.218,.318]],20,.055);
-  lathe(shade(color,1.15),[[0,1.07,-.218,.664,.601],[0,1.087,-.218,.665,.602]],20,.055);
-  lathe(hat,[[0,1.15,-.218,.353],[0,1.324,-.218,.267],[.042,1.508,-.203,.203],[.027,1.657,-.19,.148],[-.094,1.756,-.185,.114],[-.195,1.734,-.179,.077],[-.346,1.613,-.162,.004]],12);
+  const brim=[.663,.73,.49,.706,.61][id]||.663;
+  lathe(hat,[[0,1.073,-.218,.37],[0,1.055,-.218,brim-.008,brim*.9],[0,1.096,-.218,brim,brim*.91],[0,1.173,-.218,.318]],20,.055);
+  lathe(shade(color,1.15),[[0,1.07,-.218,brim+.004,brim*.91],[0,1.087,-.218,brim+.005,brim*.915]],20,.055);
+  const crowns=[
+    [[.042,1.508,-.203,.203],[.027,1.657,-.19,.148],[-.094,1.756,-.185,.114],[-.195,1.734,-.179,.077],[-.346,1.613,-.162,.004]],
+    [[0,1.58,-.12,.16],[.16,1.83,.02,.009]],
+    [[0,1.44,-.18,.21],[0,1.54,-.11,.035]],
+    [[.15,1.5,-.16,.19],[.34,1.53,-.11,.1],[.5,1.39,-.07,.012]],
+    [[0,1.56,-.218,.19],[0,1.92,-.218,.007]]
+  ];
+  const peak=crowns[id]||crowns[0];
+  lathe(hat,[[0,1.15,-.218,.353],[0,1.324,-.218,.267],...peak],12);
+  for(const s of [-1,1]){
+    if(id===1){
+      lathe(hair,[[s*.51,.38,.57,.01],[s*.34,.61,.37,.12],[s*.22,.84,.04,.14]],7);
+      for(let i=0;i<4;i++)rod(i%2?0xffd3dd:0xfffaff,[s*.25,1.21,-.08],[s*(.43+.085*i),1.77-.118*i,.08],.083,.003,5);
+    }else if(id===2){
+      for(const z of [-.48,.055]){
+        rod(boot,[s*.15,1.23,z],[s*.15,1.23,z+.035],.147);
+        rod(gold,[s*.15,1.23,z-.01],[s*.15,1.23,z+.043],.124);
+        rod(0x45dcff,[s*.15,1.23,z-.02],[s*.15,1.23,z+.054],.09);
+      }
+    }else if(id===3){
+      for(let i=0;i<4;i++){
+        const root=[s*.25,1.17,.002],tip=[s*(.37+.073*i),1.59-.108*i,.18];
+        const mid=point(root).lerp(point(tip),.5).toArray();
+        rod(0x338649,root,mid,.01,.087,4);rod(i%2?0xb3ef61:0x6eae42,mid,tip,.087,.002,4)
+      }
+      ball(red,s*.28,1.23,.05,.062)
+    }else if(id===4){
+      stroke(gold,[[s*.28,1.2,-.04],[s*.53,1.38,.02],[s*.48,1.62,.05]],.024);
+      rod(0x89edff,[s*.48,1.48,.05],[s*.48,1.65,.05],.01,.098,5);
+      rod(0xc8ffff,[s*.48,1.65,.05],[s*.48,1.82,.05],.098,.002,5)
+    }
+  }
   lathe(leather,[[0,1.178,-.218,.352],[0,1.286,-.217,.301]]);
   lathe(gold,[[0,1.18,-.218,.353],[0,1.196,-.218,.346]]);
   for(const s of [-1,1]) {
@@ -143,9 +175,18 @@ function makeWitch(index=0) {
   }
   ball(gold,0,1.23,.103,.104,.092,.043,5);
   ball(color,0,1.23,.14,.059,.062,.024,5);
-  ball(light,-.339,1.592,-.162,.035);
+  ball(light,...peak.at(-1).slice(0,3),.044);
   const head=pivot(0,.66,-.17,torso);
+  for(let j=0;j<12;j++){
+    const ang=j*Math.PI/6,x=Math.sin(ang)*.31,z=Math.cos(ang)*.31-.218;
+    rod(gold,[x,1.264,z],[x,1.409+.078*(j%2),z],.081,.003,4);
+    ball(light,x,1.409+.078*(j%2),z,.033,.038,.033,5)
+  }
+  const crown=pivot(0,.66,-.17,torso);
+  crown.visible=false;
   // Familiar looking over its shoulder.
+  let familiar,tail,owlHead;
+  if(id===0||id>4){
   ball(cat,0,.071,1.398,.151,.127,.246);
   ball(cat,-.051,.235,1.259,.16,.143,.147);
   rod(red,[-.035,.133,1.235],[-.035,.18,1.237],.166);
@@ -156,13 +197,48 @@ function makeWitch(index=0) {
     ball(cat,s*.206,-.066,1.584,.044);
     ball(cat,s*.143,.031,1.224,.052,.041,.093);
   }
-  const familiar=pivot(0,.03,1.398);
+  familiar=pivot(0,.03,1.398);
   stroke(cat,[[0,.092,1.555],[-.212,.146,1.692],[-.393,.24,1.716],[-.484,.394,1.71],[-.474,.511,1.692],[-.381,.549,1.679],[-.319,.497,1.665]],.04);
   stroke(red,[[-.105,.165,1.21],[-.262,.215,1.35],[-.395,.169,1.39],[-.516,.18,1.462],[-.592,.235,1.5]],.037);
-  const tail=pivot(0,.1,1.555,familiar);
+  tail=pivot(0,.1,1.555,familiar);
+  }else{
+    const owl=id===1,dragon=id===2,fox=id===3,spirit=id===4;
+    const fur=[0,0xfff7ea,0x18a87b,0xf4812e,0x68deff][id];
+    ball(fur,0,.186,1.43,.172,.188,.19);
+    if(owl){
+      for(const s of [-1,1])ball(fur,s*.15,.071,1.49,.058,.056,.085);
+      familiar=pivot(0,.03,1.398)
+    }
+    ball(fur,0,.34,1.45,.223,.179,.175);
+    if(owl)rod(gold,[0,.33,1.61],[0,.246,1.705],.052,.002,5);
+    if(fox)ball(boot,0,.29,1.64,.042,.032,.038);
+    for(const s of [-1,1]){
+      if(owl||fox)ball(owl?0xc0ad94:ivory,s*.101,owl?.364:.304,1.596,.1,.089,.043);
+      ball(owl?0xffbb28:boot,s*.092,.37,1.63,owl?.072:.034,.05,.023);
+      if(owl)ball(boot,s*.092,.37,1.648,.038);
+      ball(0xffffff,s*.092,.395,1.66,.014);
+      if(fox||dragon)rod(dragon?gold:fur,[s*.12,.432,1.43],[s*.202,.65,1.402],fox?.093:.06,.004,6);
+      if(spirit)rod(light,[s*.15,.4,1.4],[s*.235,.66,1.26],.073,.002,5);
+      if(!spirit&&!owl)ball(fur,s*.15,.071,1.49,.058,.056,.085)
+    }
+    if(owl)owlHead=pivot(0,.34,1.45,familiar);
+    else familiar=pivot(0,.03,1.398);
+    if(fox){
+      rod(fur,[0,.103,1.28],[-.355,.22,1.45],.041,.144);
+      rod(ivory,[-.355,.22,1.45],[-.49,.48,1.51],.144,.01);
+    }else if(spirit){
+      for(let i=0;i<10;i++)ball(light,.26*Math.cos(i*.628),.575,1.43+.2*Math.sin(i*.628),.029,.046,.029,5)
+    }else for(const s of [-1,1]){
+      for(let i=0;i<4;i++)rod(dragon?i%2?0x085950:0x83e6b8:i%2?0xc8c7dd:0xffffff,[s*.137,.22,1.4],[s*(.48-.05*i),.47-.113*i,1.49],.076,.008,5)
+    }
+    tail=pivot(0,.2,1.42,familiar);
+  }
   // Streaming cape. The hem flexes independently of the shoulders.
   function cape(u,v) {
-    const width=.259+.198*v;
+    const width=.259+([.198,.29,.102,.257,.218][id]||.198)*v;
+    if(id===1||id===4)v*=1-.29*(1-Math.abs(u))**3;
+    if(id===2)v*=.74;
+    if(id===3)v*=.91+.09*Math.cos(4*Math.PI*u);
     return [width*u+.185*v*v,.638-.271*v+.071*u*v+.049*Math.cos(u*7.1)*v-.09*u*u,-.098+.989*v-.081*u*u*v];
   }
   const levels=[0,.2,.51,.78,.892,.915,.98,1];
@@ -171,6 +247,11 @@ function makeWitch(index=0) {
     quad(cape(u,v),cape(w,v),cape(w,q),cape(u,q),k===5?gold:k===7||i===0||i===15?dark:color,.96+.126*Math.sin(i*1.51));
   }
   const fabric=pivot(0,.64,-.13,torso),attr=fabric.geometry.attributes.position,original=attr.array.slice();
+  const cloth=fabric.geometry.attributes.color,plain=cloth.array.slice(),royal=plain.slice();
+  for(let i=0;i<16;i++)for(const k of [3,5]){
+    const offset=(i*7+k)*18;
+    for(let n=0;n<6;n++)royal.set([1,.68,.15],offset+n*3)
+  }
   // A swept fan of paired, faceted flight feathers grows out of each ferrule.
   const wings=[];
   for (const s of [-1,1]) {
@@ -196,22 +277,36 @@ function makeWitch(index=0) {
   let crouch=0,reach=0,finish=0,dive=0;
   group.userData.animate=(time,speed=0,a={})=>{
     const t=time*(5.4)+id;
-    const bank=a.bank||0,win=a.time&&a.rank===1;
+    const bank=a.bank||0,win=a.festival||a.time&&a.rank===1;
     const casting=a.castTime?Math.sin(Math.PI*Math.min(1,a.castTime/.75)):0;
     const approach=(value,target)=>value+(target-value)*.19;
     const slope=a.d!==undefined&&typeof frame==='function'?frame(a.d).f.y:0;
     dive=approach(dive,Math.min(1,Math.max(0,(-slope-.12)*6,-(a.vy||0)*.11)));
     crouch=approach(crouch,a.boost||a.turbo?1:a.drift?.64:0);
     reach=approach(reach,casting);
-    finish=approach(finish,a.time?1:0);
+    finish=approach(finish,a.time||a.festival?1:0);
     torso.rotation.x=-.36*crouch-.10*dive+.021*Math.sin(t)+(win?.24:-.26)*finish;
     torso.rotation.z=-.18*bank+(a.stun?.17*Math.sin(5*t):0);
     torso.rotation.y=-.21*bank-.37*reach;
     head.rotation.x=.26*crouch+.14*dive-.022*Math.sin(t)-(!win?.19:0)*finish;
     head.rotation.y=-.23*bank+.057*Math.sin(t*.39);
     head.rotation.z=.11*bank+.045*Math.cos(t*.77);
+    if(crown.visible!==!!a.regalia){
+      crown.visible=!!a.regalia;
+      cloth.array.set(a.regalia?royal:plain);cloth.needsUpdate=true
+    }
+    crown.quaternion.copy(head.quaternion);
+    familiar.position.y=.03+(id===4?.18+.049*Math.sin(t):0)+(a.resonance?.16:0)+(win?.32*Math.abs(Math.sin(t)):0)+(a.stun?.13:0);
+    familiar.rotation.x=-.31*crouch+.045*Math.sin(t);
+    familiar.material.emissive.set(a.resonance?gold:id===4?0x0074b4:0);
+    familiar.material.emissiveIntensity=.44;
     familiar.rotation.z=.62*bank+.055*Math.sin(t);
     familiar.rotation.y=.14*Math.cos(.7*t);
+    if(owlHead&&typeof mode!=='undefined'){
+      const az=1.12+.51*Math.sin(time*.53);
+      owlHead.rotation.y=mode==='shop'?Math.atan2(5.65*Math.sin(az),5.65*Math.cos(az)-1.45):mode==='title'?(trackId?-.54:.66):0;
+      owlHead.rotation.x=mode==='shop'||mode==='title'?-.16:0
+    }
     tail.rotation.y=.24*Math.cos(t);
     tail.rotation.z=.24*Math.sin(t*.8)-bank*.3;
     for(let j=0;j<2;j++){
@@ -224,7 +319,7 @@ function makeWitch(index=0) {
       arms[j].rotation.order='YXZ';
       arms[j].rotation.x=.26*crouch+(j?1.57:1.25)*lift;
       arms[j].rotation.y=-s*(j?1.38:1.07)*lift;
-      arms[j].rotation.z=s*.29*lift;
+      arms[j].rotation.z=s*.29*lift+(win&&j?.36*Math.sin(t):0);
       const wing=wings[j],res=a.resonance||0,life=Math.max(res,a.feather||0);
       wing.visible=life>0;
       if(wing.visible){

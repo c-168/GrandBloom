@@ -201,6 +201,7 @@ const trails=models.map((m,i)=>{
 });
 function ribbon(a,m,t,preview){
  const o=trails[a.id],attr=o.geometry.attributes.position;
+ o.material.opacity=a.regalia?.97:.69;
  const tail=m.localToWorld(new V(0,-.17,1.85));
  let n=0;
  function pair(p){
@@ -241,16 +242,93 @@ function sparkle(t,preview){
  const trail=trails[a.id];if(!trail.visible)continue;
  const pos=trail.geometry.attributes.position;
  const count=trail.geometry.drawRange.count/6;
- for(let j=0;j<(a.i?14:32);j++){
+ for(let j=0;j<(a.i?14:a.regalia?74:32);j++){
  const v=wrap(j*.317+t*(a.boost?1.9:.85)),k=Math.floor(v*Math.min(22,count))*2;
  if(count<2)break;
  const spread=(.12+v*.65)*(a.flash||a.turbo?1.7:1);
  dustPos.setXYZ(n,pos.getX(k)+Math.sin(j*15+t)*spread,pos.getY(k)+Math.cos(j*42+t)*spread+.15,pos.getZ(k)+Math.sin(j*6)*spread);
- dustColor.setXYZ(n++,j%3?1:.5,j%3?.85:1,j%3?.44:1)
+ if(a.regalia)dustColor.setXYZ(n++,j%4?1:.42,j%4?.88:1,j%4?.26:1);
+ else dustColor.setXYZ(n++,j%3?1:.5,j%3?.85:1,j%3?.44:1)
  }
  }
  dustGeo.setDrawRange(0,n);dustPos.needsUpdate=dustColor.needsUpdate=true;
  aura.position.copy(models[player.id].position);aura.visible=!!player.veil&&!preview
+}
+// Seven timed bouquets share one geometry and the existing four-point star sprite.
+const jubilee=(()=>{
+ const g=new T.BufferGeometry(),n=7*72;
+ for(const key of ['position','color'])g.setAttribute(key,new T.BufferAttribute(new Float32Array(n*3),3));
+ const stars=new T.Points(g,new T.PointsMaterial({size:.52,map:starTex,transparent:true,depthWrite:false,vertexColors:true,fog:false}));
+ stars.frustumCulled=false;stars.visible=false;scene.add(stars);return stars
+})();
+function victoryStars(seconds){
+ const {position,color}=jubilee.geometry.attributes;
+ const radius=12*Math.tan(camera.fov*Math.PI/360);
+ jubilee.position.copy(camera.position);jubilee.quaternion.copy(camera.quaternion);
+ let n=0;
+ for(let i=0;i<7;i++){
+ const age=seconds-i*.395-.06;
+ if(age<0||age>1.42)continue;
+ const side=i%2?-1:1;
+ const cx=side*radius*camera.aspect*(.48+.23*Math.sin(i*3.7));
+ const cy=radius*(.19+.34*Math.sin(i*1.8));
+ const fade=Math.max(0,1-age/1.42);
+ for(let j=0;j<72;j++){
+ const angle=TAU*j/24+.37*i;
+ const r=radius*(1-Math.exp(-age*3.3))*(.46-.12*Math.floor(j/24)+.03*Math.sin(j*4));
+ position.setXYZ(n,cx+r*Math.cos(angle),cy+r*Math.sin(angle)-1.28*age*age,-12+.55*Math.sin(j*8));
+ const k=fade*(j%2?.9:1.4);
+ if(i%3===1)color.setXYZ(n,k*.29,k,k);
+ else if(i%3===2)color.setXYZ(n,k,k*.32,k*.74);
+ else color.setXYZ(n,k,k*.82,k*.18);
+ n++
+ }
+ }
+ jubilee.geometry.setDrawRange(0,n);
+ position.needsUpdate=color.needsUpdate=true
+}
+function heroCamera(t,p,dir,r,target){
+ const shop=mode==='shop',intro=mode==='intro',win=mode==='celebrate';
+ const seconds=intro||win?cinemaTime:0;
+ if(camera.view?.enabled)camera.clearViewOffset();
+ jubilee.visible=win;
+ if(!(shop||intro||win))return;
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ if(intro&&seconds<2.5){
+ // Track-specific aerial establishing shot, then cut to the starting grid.
+ const d=[52,677,21][trackId]+(seconds-1.25)*15;
+ camera.position.copy(point(d,6-3*seconds,[17,6,5][trackId]));
+ target.copy(point(d+37,0,[11,3,3][trackId]));
+ camera.fov=64-4*seconds;course.visible=false;
+ for(const m of models)m.visible=false;
+ for(const trail of trails)trail.visible=false;
+ return
+ }
+ const progress=ease((seconds-2.5)/2.5);
+ const az=shop?1.12+.51*Math.sin(t*.53):win?1.3+1.2*ease(seconds/3.5):1.64*(1-progress);
+ const distance=shop?5.65:win?6.4:5.1;
+ const into=camera.position.clone(),focus=target.clone();
+ camera.position.copy(p).addScaledVector(dir,-distance*Math.cos(az)).addScaledVector(r,distance*Math.sin(az));
+ camera.position.y=p.y+(shop?1.3:win?1.12:1.42);
+ target.copy(p);target.y+=.64;
+ camera.fov=shop?44:win?49:48;
+ if(shop){
+ // Move the optical centre, preserving the pilot's proportions on wide displays.
+ camera.setViewOffset(W,H,-W*.235,0,W,H)
+ }else if(intro){
+ camera.position.lerp(into,progress);target.lerp(focus,progress);
+ camera.fov=mix(camera.fov,55,progress)
+ }else{
+ course.visible=false;ghost.visible=false;
+ for(let i=0;i<models.length;i++){
+ if(i!==player.id)models[i].visible=false;
+ trails[i].visible=false
+ }
+ victoryStars(seconds)
+ }
+ const light=shop?1:win?1-progress*.22:1-progress;
+ lantern.intensity+=(trackId===2?9:13)*light;
+ lantern.position.lerp(camera.position.clone().lerp(p,.46).add(new V(0,1.1,0)),light)
 }
 function drawScene(t,dt,preview){
  animateWorld(t);for(const {gear,rate} of gears)gear.rotation.z=t*rate;course.visible=!preview;
@@ -271,8 +349,11 @@ function drawScene(t,dt,preview){
  if(a.i&&Math.abs(a.d-player.d)<1.6&&Math.hypot(a.x-player.x,a.h-player.h)<1.1)m.visible=false;
  const {f,r}=frame(a.d,a.route);
  m.position.copy(point(a.d,a.x,a.h+.065*Math.sin(t*3+a.id),a.route));
+ if(mode==='celebrate')m.lookAt(m.position.clone().sub(f));
+ else{
  f.addScaledVector(r,a.vx*.021);f.y+=a.vy*.023;
- m.lookAt(m.position.clone().sub(f));m.rotateZ(-a.bank-a.roll);if(a.drift)m.rotateY(-a.bank*.56);
+ m.lookAt(m.position.clone().sub(f));m.rotateZ(-a.bank-a.roll);if(a.drift)m.rotateY(-a.bank*.56)
+ }
  m.userData.animate(t,a.v/40,a);if(m.visible)ribbon(a,m,t,preview)
  }
  const a=player,{f,r}=frame(a.d,a.route),p=models[a.id].position;
@@ -299,8 +380,11 @@ function drawScene(t,dt,preview){
  const target=eye.clone().addScaledVector(dir,preview?3:9).addScaledVector(r,scenic?(-2.5+8.6*Math.tan(.42-Math.min(.41,camera.aspect*.229))):preview?-Math.min(7.6,4.1*camera.aspect):clamp(-a.x*.32,-2.7,2.7));
  target.y+=preview?.87:1.86-a.h*.22;
  lantern.intensity=trackId===2?23:0;lantern.position.copy(p).addScaledVector(dir,-3.25);lantern.position.y+=2.15;
- camera.lookAt(target);if(!preview)camera.rotateZ(-.065*a.bank-.095*Math.sin(a.roll));camera.updateProjectionMatrix();sky.position.copy(camera.position);
- enchant(t,preview);sparkle(t,preview);renderer.render(scene,camera)
+ heroCamera(t,p,dir,r,target);
+ camera.lookAt(target);if(!preview&&mode!=='celebrate')camera.rotateZ(-.065*a.bank-.095*Math.sin(a.roll));camera.updateProjectionMatrix();sky.position.copy(camera.position);
+ enchant(t,preview);sparkle(t,preview);
+ if(mode==='celebrate'){casting.visible=aura.visible=false;for(const trail of cometTrails)trail.visible=false}
+ renderer.render(scene,camera)
 }
 // A hand-drawn celestial dial. The same motif appears at casting scale and above the clock tower.
 function astrolabe(){
