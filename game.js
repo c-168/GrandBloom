@@ -70,12 +70,13 @@ function panel(){
  if(mode==='shop')return head('WORKSHOP',pilots[build[0]]+'　×　'+companions[build[0]])+parts.map((p,i)=>button(['魔女','柄','穂先','チャーム'][i],'◀　'+p[build[i]]+'　▶')).join('')+'<p class="info"></p>'+button('保存して戻る',padMode?'B':'Esc');
  if(['help','records','settings'].includes(mode))return extraPanel(head,row);
  if(mode==='pause')return head('PAUSE','一時停止')+button('レースに戻る')+button('操作ガイド')+button('やり直す')+button('設定','音量・演出')+button('タイトルに戻る',cup?'大会を終了':'');
+ if(mode==='finish'&&showLog)return flightLog(head,row);
  if(mode==='finish')return head((newRecord?'NEW RECORD':'FINISH')+'　·　'+track.name,solo?'タイムアタック　'+medal(player.time):order().indexOf(player)+1+' 位　/　8 人')+
  standings()+'<div class="big">'+timeStr(player.time)+'</div>'+splits.map((t,i)=>row('LAP 0'+(i+1),timeStr((t-(splits[i-1]||0))/100))).join('')+row('自己ベスト',timeStr(read(bestKey(),player.time)))+
  row('曲技 '+stats.knife+' / 12　✦ 結晶 '+stats.gems+' 個','最高速 '+Math.round(stats.speed)+' km/h')+
  row('魔力共鳴 '+stats.resCount+' 回','共鳴維持率 '+Math.round(stats.resTime/player.time*100)+' %')+
  (earned.length?'<div class="prize">✦ 解放　'+earned.join('・')+'</div>':'')+
- '<p>'+(solo?challenge(player.time):'航跡チャージ '+stats.wake.toFixed(1)+' 秒　・　'+pilots[player.id])+'</p>'+button(cup?(trackId===2?'大会に再挑戦':'次のレースへ'):'もう一度飛ぶ')+button('タイトルに戻る');
+ '<p>'+(solo?challenge(player.time):'航跡チャージ '+stats.wake.toFixed(1)+' 秒　・　'+pilots[player.id])+'</p>'+button(cup?(trackId===2?'大会に再挑戦':'次のレースへ'):'もう一度飛ぶ')+'<div class="pager">'+button('飛行データ')+button('タイトルに戻る')+'</div>';
 }
 function page(name,i=0){
  mode=name;selected=i;lastTap.KeyQ=lastTap.KeyE=null;
@@ -90,6 +91,7 @@ function change(dir){
  save('build',build);previewRace();renderMenu()
 }
 function start(retry=false){
+ showLog=false;
  best=read(bestKey(),0);
  setupRace(build,solo,raceLevel);trace=[];ghostData=solo?read(raceKey('ghost'),null):null;count=3.15;accum=cinemaTime=0;dress();if(!retry&&prefs.film)page('intro');else{page('count');notice('start')}
 }
@@ -115,7 +117,7 @@ function choose(){
  else if(selected===2)start(true);
  else if(selected===3){returnMode='pause';page('settings')}
  else page('title')
- }else if(mode==='finish'){if(selected)page('title');else if(cup){if(trackId===2)cup={points:Array(8).fill(0)};activateTrack((trackId+1)%3);start()}else start(true)}
+ }else if(mode==='finish'){if(showLog||selected===1){showLog=!showLog;page('finish',showLog?0:1)}else if(selected)page('title');else if(cup){if(trackId===2)cup={points:Array(8).fill(0)};activateTrack((trackId+1)%3);start()}else start(true)}
 }
 function back(){
  if(mode==='race'||mode==='count'){paused=mode;page('pause')}
@@ -128,6 +130,7 @@ function back(){
  else if(mode==='division')page('courses',trackId);
  else if(mode==='courses')page('title',solo?1:0);
  else if(mode==='shop')page('title',3);
+ else if(mode==='finish'&&showLog){showLog=false;page('finish',1)}
  else if(mode==='finish')page('title')
 }
 let paused='race';

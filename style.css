@@ -81,3 +81,10 @@ strong{color:#714894}
 .pager button:not(:last-child){flex:1}
 .intro .cinematic{top:5%;bottom:auto;font-size:.9em;padding:1.2em 4em 1.2em 3vw}
 .intro .skip{top:auto;bottom:4%}
+.log{width:100%;margin:.8em 0 1.1em;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+.log th{background:#604286;color:#fff4ce}
+.log td,.log th{padding:.6em .25em}
+.log tr:nth-child(even){background:#8c63ba18}
+.log td:first-child{font-weight:bold;color:#83531a}
+.finish .pager button{flex:1;font-size:1em}
+.finish .panel{font-size:.91em}

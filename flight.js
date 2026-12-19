@@ -8,6 +8,13 @@ for(let d=42;d<lengthM-15;d+=53){
  const {turn,f}=frame(d);
  jewels.push({d,x:clamp(turn*230,-5,5),h:trackId&&laneAt(d)?7:clamp(f.y*9,-2,2)})
 }
+if(!trackId){
+ for(const d of [220,493,545,598]){
+ const {turn,f}=frame(d);
+ jewels.push({d,x:clamp(turn*210,-4,4),h:clamp(f.y*7,-1,1.5)})
+ }
+ jewels.sort((a,b)=>a.d-b.d)
+}
 lapEnd=3*lengthM;
 }
 prepareRaceCourse();
@@ -16,7 +23,7 @@ let racers=[], vortex=[], elapsed=0, message='',msgTime=0, player, splits=[], no
 function say(s,sound='pickup'){message=s; msgTime=1.15; notice(sound)}
 function setupRace(build,solo,difficulty=1){
  level=difficulty;
- stats={resCount:0,resTime:0,high:0,low:0,dives:0,routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
+ stats={laps:Array.from({length:3},()=>({time:0,boost:0,low:0,res:0,drifts:0})),casts:[0,0,0],resCount:0,resTime:0,high:0,low:0,dives:0,routes:[],bells:0,hands:0,gems:0,knife:0,wake:0,speed:0};elapsed=msgTime=0; vortex=[];splits=[];
  racers=Array.from({length:solo?1:8},(_,i)=>{
  const id=i===0?build[0]:i<=build[0]?i-1:i;
  return {id,i,sun:false,tricks:[],route:null,bells:0,turnArc:0,ox:0,oy:0,combo:0,chain:0,resonance:0,castTime:0,spell:-1,rollStart:-100,slipLock:0,driftLock:0,streak:0,d:i?-3-Math.floor((i-1)/2)*5:-21,x:i?(i%2?1:-1)*(2+i*.45):0,h:0,vx:0,vy:0,v:0,m:100,bank:0,roll:0,spin:0,parry:0,dir:1,drift:0,turbo:0,boost:false,wake:0,glide:0,stun:0,immune:0,delay:0,veil:0,feather:0,cd:0,flash:0,time:0,lap:0,path:[],shaft:i?0:build[1],tail:i?0:build[2],charm:i?0:build[3]}
@@ -31,6 +38,7 @@ function action(n){
 }
 function cast(a,n){
  if(a.cd>0||a.m<costs[n]){if(!a.i)say(a.cd?'再詠唱まで '+a.cd.toFixed(1)+' 秒':'魔力不足','fail');return}
+ if(!a.i)stats.casts[n]++;
  a.spell=n;a.castTime=.75;a.m-=costs[n];a.cd=3;a.delay=a.id===4?.3:1.8;
  if(n===0)vortex.push({route:a.route,d:a.d-4,x:a.x,h:a.h,t:4,owner:a});
  if(n===1)a.veil=3.5;
@@ -55,8 +63,14 @@ function trick(a,label){
  if(!a.i)say('魔力共鳴！','magic')
  }else if(!a.i)say(label+'  ×'+a.combo,'boost')
 }
+// Fixed class pacing, independent of player position or time.
+const caution=[[.65,0,.5],[2.2,0,2.6],[1.5,0,.7]];
+function cpuCaution(a){return caution[level][trackId]+(a.i-1)*[.17,.14,trackId===0?.33:.65][level]}
 function rival(a,d,turn,wake){
- const skill=clamp([.255,trackId===2?.46:.51,1][level]-(a.i-1)*[.026,.032,.037][level],.075,1);
+ const top=[[.19,.23,.21],[.45,.49,.46],[.635,1,.78]][level][trackId];
+ const skill=clamp(top-(a.i-1)*[.018,.025,.055][level],.075,1);
+ const patient=a.id===7&&a.lap<2, daring=a.id===6, stable=a.id===5;
+ const reserve=patient?58:a.id===0&&wake?22:daring?24:34;
  const next=knives.find(k=>k>d&&k-d<54);
  const gem=jewels.find(j=>j.d>d&&j.d-d<40);
  const lane=laneAt(d,49),shortcut=lane&&skill>.4;
@@ -72,7 +86,7 @@ function rival(a,d,turn,wake){
  if(a.id===1&&d>580&&d<670)h=5.8;
  if(trackId&&lane){
  const gate=nextSigil(d,lane),cave=trackId===2;
- const recover=cave?(a.m<16||a.i===4||!shortcut):gate?.index===1&&a.sun&&(a.m<68||a.i%2);
+ const recover=cave?(a.m<(daring?7:16)||stable||(!shortcut&&!daring)):gate?.index===1&&a.sun&&(a.m<68||a.i%2);
  x=gate&&recover&&cave?(gate.index?2:-2):x*.24;
  h=!gate?0:recover?(cave?-1:-4):cave?6.45:3.5;
  if(cave&&!recover&&gate&&gate.d-d<18&&skill>.47&&!a.veil&&a.d-a.rollStart>38)barrel(a,outside)
@@ -80,7 +94,7 @@ function rival(a,d,turn,wake){
  if(trackId===1&&!lane&&a.h>3)h=-2;
  if(!trackId&&lane){
  const fork=chronoForks.find(k=>k.start===lane[0]);
- if(d<fork.start)h=a.m<33||a.combo===2||a.i%4===0?-7:skill>.38?7:0;
+ if(d<fork.start)h=a.m<(daring?12:33)||a.combo===2||a.id===4?-7:stable?0:skill>.38||daring?7:0;
  else if(a.route==='upper'){
  x*=.25;
  if(skill>.33&&fork.hazard>d&&fork.hazard-d<18&&a.d-a.rollStart>35)barrel(a,outside)
@@ -92,21 +106,21 @@ function rival(a,d,turn,wake){
  }else if(prey&&prey.d-a.d<6&&Math.abs(prey.x-a.x)<2.5)x+=outside*3.4;
  if(!next&&a.id===3)x+=Math.sign(turn)*1.5;
  x-=crosswind(d)*skill*.72;
- x+=Math.sin(a.d*.043+a.i*2.7)*(1-skill)*4;
+ x+=Math.sin(a.d*.043+a.i*2.7)*(1-skill)*(stable?2.4:daring?4.8:4);
  const effort=clamp(turn*a.v*a.v*.40,-11,11);
  const steer=clamp(((x-a.x+a.ox)*2.7-a.vx*.43+a.x*.58+effort*(.25+.75*skill))/13,-1,1);
  const pitch=clamp(((h-a.h+a.oy)*2.1+h*1.08-a.vy*.2-(trackId===1&&laneAt(d)?5:0))/11,-1,1);
- const drift=skill>.44&&!a.driftLock&&a.m>8&&Math.abs(turn)>.009&&Math.abs(steer)>.24&&a.drift<(a.id===3?1.2:1.05)&&a.turnArc<.76;
+ const drift=skill>(a.id===3?.39:.44)&&!a.driftLock&&a.m>8&&Math.abs(turn)>.009&&Math.abs(steer)>.24&&a.drift<(a.id===3?1.2:1.05)&&a.turnArc<.76;
 
  if(!a.cd&&skill>.4){
  if((danger||Math.abs(crosswind(d))>3)&&a.m>=28)cast(a,1);
  else if(shortcut&&h>0&&d<lane[0]+5&&a.m>=18)cast(a,2);
- else if(follower&&a.m>48&&a.i===1+Math.floor(elapsed/2)%7)cast(a,0);
+ else if(follower&&a.m>48&&(a.id===2||a.i===1+Math.floor(elapsed/2)%7))cast(a,0);
  else if(a.m>(a.id===4?49:73)&&(!next||level===2))cast(a,1)
  }
  if(danger&&!a.veil&&skill>.55&&a.d-a.rollStart>40)barrel(a,outside);
- const boost=(!drift||level===2)&&a.m>(a.boost?9:level===2?24:34)&&(!next||next-d>26)&&
- (Math.sin(elapsed*1.6+a.i)>1-skill*skill*(level===2?1.82:1)||d>lengthM-102);
+ const boost=(!drift||level===2)&&a.m>(a.boost?(patient?33:9):level===2&&!patient?24:reserve)&&(!next||next-d>26)&&
+ (Math.sin(elapsed*1.6+a.i)>1-skill*skill*(level===2?(trackId===1?1.85:1.63):1)-(a.id===7&&a.lap===2?.32:0)||d>lengthM-102);
  return {steer,pitch,drift,boost,edge:0}
 }
 function step(dt,input){
@@ -151,7 +165,7 @@ function step(dt,input){
  if(canDrift){a.drift+=dt;a.turnArc+=Math.max(0,Math.sign(steer)*turn)*dt*a.v;a.m-=dt*(a.id===3?7:10)*(a.resonance?.45:1)}
  else if(a.drift){
  const power=clamp((a.turnArc-.20)/.55,0,1);
- if(a.drift>.38&&power>.18&&!a.driftLock){a.turbo=Math.max(a.turbo,.28+1.36*power);a.v+=power*(a.id===3?6:3);a.driftLock=1.65;if(power>.58)trick(a,'ドリフト');else if(!ai)say('ミニターボ','boost')}
+ if(a.drift>.38&&power>.18&&!a.driftLock){a.turbo=Math.max(a.turbo,.28+1.36*power);a.v+=power*(a.id===3?6:3);a.driftLock=1.65;if(!ai)stats.laps[a.lap].drifts++;if(power>.58)trick(a,'ドリフト');else if(!ai)say('ミニターボ','boost')}
  a.turnArc=0
 
  a.drift=0
@@ -187,7 +201,7 @@ function step(dt,input){
 
  a.short=short;
  const loss=(rain&&!a.veil&&a.tail!==2&&a.charm!==1?2:0)+Math.abs(steer)*(canDrift?.4:2.2)+up*(a.feather?.06:.48);
- const target=track.pace+(a.resonance?6.5:0)+(oak?1.4:0)+(a.tail===2?.5:0)+down*(a.id===1?.89:.7)-loss+(a.boost?(elder?16:12):0)+(a.turbo?(elder?14:10):0)+(wake||a.glide?3:0)+(a.veil?5:0)-a.stun*12;
+ const target=track.pace-(ai?cpuCaution(a):0)+(a.resonance?6.5:0)+(oak?1.4:0)+(a.tail===2?.5:0)+down*(a.id===1?.89:.7)-loss+(a.boost?(elder?16:12):0)+(a.turbo?(elder?14:10):0)+(wake||a.glide?3:0)+(a.veil?5:0)-a.stun*12;
  a.v=mix(a.v,clamp(target,11,trackId===1?59:53),dt*(elder?2.1:1.6));
  const fork=!trackId&&chronoForks.find(k=>d>=k.start&&d<k.end);
  const scale=fork&&a.route?fork.ratio[a.route]:1;
@@ -223,7 +237,11 @@ function step(dt,input){
  }
  if(!a.path.length||elapsed-a.path.at(-1).t>.042)a.path.push({d:a.d,route:a.route,x:a.x,h:a.h,t:elapsed});
  if(a.path.length>55)a.path.shift();
- if(!ai)stats.speed=Math.max(stats.speed,a.v*3.6);
+ if(!ai){
+ const log=stats.laps[a.lap];
+ log.time+=dt;if(a.boost)log.boost+=dt;if(a.m<=3)log.low+=dt;if(a.resonance)log.res+=dt;
+ stats.speed=Math.max(stats.speed,a.v*3.6)
+ }
  if(a.d>=(a.lap+1)*lengthM){
  a.lap++;
  const crossed=elapsed-dt*(a.d-lengthM*a.lap)/(a.d-old);
@@ -245,17 +263,17 @@ function clockworkStep(a,d,to){
  const hit=Math.abs(a.x*Math.sin(angle)-a.h*Math.cos(angle))<1.24&&Math.hypot(a.x,a.h)<6.4;
  if(!hit||a.spin||a.veil){
  if(!a.i)stats.hands++;
- a.v=Math.max(58,a.v);a.turbo=Math.max(a.turbo,2.15);a.m=Math.min(100,a.m+15);a.flash=.55;trick(a,'時計抜け')
+ a.v=Math.max(58,a.v);a.turbo=Math.max(a.turbo,2.15);a.m=Math.min(100,a.m+22);a.flash=.55;trick(a,'時計抜け')
  }else{
  a.v*=.58;a.stun=.38;a.combo=a.chain=0;a.tricks=[];if(!a.i)say('時計の針に接触','fail')
  }
  }
  if(a.route==='lower')for(const bell of k.bells){
  if(d<bell.d&&to>=bell.d&&Math.hypot(a.x-bell.x,a.h)<3.75){
- a.bells++;a.m=Math.min(100,a.m+18);a.flash=.32;
+ a.bells++;a.m=Math.min(100,a.m+20);a.flash=.32;
  if(!a.i)stats.bells++;
  if(a.bells===2)trick(a,'鐘の共鳴');
- else if(!a.i)say('翡翠の鐘　+18','pickup');
+ else if(!a.i)say('翡翠の鐘　+20','pickup');
  if(a.bells===3){a.turbo=Math.max(.85,a.turbo);trick(a,'三連の鐘')}
  }
  }

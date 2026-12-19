@@ -1,6 +1,6 @@
 // Grand Bloom: offline chamber arrangements of historical public-domain scores.
 // All sounds are synthesized. Durations in eighth notes, pitches in MIDI units.
-const scoreTick=(()=>{
+const synthTick=(()=>{
  const books=[];
  function book(length,tempo){
    const notes=Array.from({length},()=>[]);
@@ -137,3 +137,32 @@ const scoreTick=(()=>{
    }
  }
 })();
+// Kimiko Ishizaka, Open Goldberg Variations (2012), CC0 1.0.
+// The same HTML media element works with local file URLs and HTTPS.
+const recital=new Audio();
+recital.loop=true;
+let cue=-1,blocked=false,playing=false;
+function scoreTick(ctx,section,volume,finalLap){
+ const paused=section==='pause'||!volume||document.hidden;
+ const id=section==='menu'?3:section==='finish'?4:section;
+ if(paused){
+ if(playing){recital.pause();playing=false}
+ if(blocked)synthTick(ctx,'pause',0,false);
+ return
+ }
+ if(cue!==id){
+ if(blocked)synthTick(ctx,'pause',0,false);
+ cue=id;blocked=playing=false;
+ recital.src='bgm'+id+'.ogg'
+ }
+ const rate=finalLap?1.06:1;
+ if(recital.playbackRate!==rate)recital.playbackRate=rate;
+ const gain=volume*(id===3?.75:1);
+ if(Math.abs(recital.volume-gain)>.001)recital.volume=gain;
+ if(!playing&&!blocked){
+ playing=true;
+ recital.play().catch(err=>{if(id===cue&&err.name!=='AbortError'){blocked=true;playing=false}})
+ }
+ if(blocked)synthTick(ctx,section,volume,finalLap)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){recital.pause();playing=false}});
